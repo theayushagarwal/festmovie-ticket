@@ -5,7 +5,7 @@ A booking site for one fest event with 100 seats at ₹199. Attendees pick up to
 Built for CSI-VIT Round 2, Web Dev Task 1.
 
 - **Stack:** React 19, TanStack Start, TypeScript, Tailwind, Postgres and login on Supabase, Razorpay in Test Mode, Vercel
-- **Live site:** add the link here
+- **Live site:** https://festmovie-ticket.vercel.app
 
 ## Run it on your computer
 
