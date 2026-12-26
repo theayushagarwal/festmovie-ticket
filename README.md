@@ -34,12 +34,12 @@ The event name, date and times are in `src/lib/event.ts`.
 
 1. **Supabase:** create a project. Copy the project URL, the anon key, and the *transaction pooler* connection string into a file named `.env.online`, with the same names as `.env.example` and `AUTH=supabase`. Run `npm run check:online` to test them.
 2. **Tables:** run `npm run db:setup:online`.
-3. **Google login:** in Google Cloud, create an OAuth client of type *Web application*. Its redirect URI is `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. In Supabase, open Authentication, turn on the Google provider and paste in the client ID and secret. Then, under URL Configuration, set your site URL and allow `https://YOUR-SITE/api/google/callback` and `http://localhost:3000/api/google/callback`.
-   Keep email confirmation on. Without it, someone could register another person's email before they log in with Google. Supabase's built-in sender only emails members of your own project, so Google is the easier login. To let anyone sign up by email, connect Resend under Authentication, SMTP, using a domain you own.
+3. **Google login:** in Google Cloud, create an OAuth client of type *Web application*. Add these redirect URIs: `https://YOUR-SITE/api/google/callback` and `http://localhost:3000/api/google/callback`. Put its ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Supabase, open Authentication, turn on the Google provider and enter the same client ID and secret, so Supabase accepts logins made for this app.
+   **Email sign-up is off by default.** Supabase's built-in sender only emails members of your own project, so new people would never get the confirmation email. Existing email accounts can still log in. To open it, connect Resend under Authentication, SMTP, using a domain you own, then set `EMAIL_SIGNUP=on`. Keep email confirmation on, or someone could register another person's email before they log in with Google.
 4. **Razorpay:** switch to Test Mode and create keys. Add them to `.env.online` and set `PAYMENTS=razorpay`. Keys that do not start with `rzp_test_` are refused.
 5. **Vercel:** import the GitHub repo and add the same variables from `.env.online`.
 6. **Webhook:** in Razorpay Test Mode, add `https://YOUR-SITE/api/webhooks/razorpay` with the events `payment.authorized`, `payment.captured` and `order.paid`. Use the same secret as `RAZORPAY_WEBHOOK_SECRET`.
-7. Sign up on the live site and run `npm run make-organiser:online -- your@email`.
+7. Log in once on the live site and run `npm run make-organiser:online -- your@email`.
 
 Never commit `.env` or `.env.online`. Both are ignored by Git.
 

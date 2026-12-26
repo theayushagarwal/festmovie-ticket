@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { EVENT } from '../lib/event.ts'
-import { auth, forget, identify, type Profile, type Session } from './auth.ts'
+import { auth, forget, identify, type Profile, type Session, signupOpen } from './auth.ts'
 import { bookingFor, cancelHold, ordersFor, reserveSeats, seatMap, seatsOf } from './booking.ts'
 import { db } from './db.ts'
 import { AppError } from './errors.ts'
@@ -37,13 +37,14 @@ const routes: Record<string, Handler> = {
   'GET me': async (c) => {
     try {
       const me = c.me()
-      return { me, ...(await seatsOf(db(), me.id)) }
+      return { me, signup: signupOpen(), ...(await seatsOf(db(), me.id)) }
     } catch (e) {
-      if (e instanceof AppError && e.code === 'login') return { me: null, hold: null, owned: [] }
+      if (e instanceof AppError && e.code === 'login') return { me: null, signup: signupOpen(), hold: null, owned: [] }
       throw e
     }
   },
   'POST signup': async (c) => {
+    if (!signupOpen()) throw new AppError(403, 'signup_closed', 'New here? Use Continue with Google.')
     const password = typeof c.body.password === 'string' ? c.body.password : ''
     if (password.length < 8 || password.length > 72) throw bad('Use a password of 8 to 72 characters.')
     const address = email(c.body.email)
@@ -133,8 +134,8 @@ async function webhook(request: Request) {
 }
 
 /**
- * Google login through Supabase. The browser keeps a secret in a cookie and
- * Supabase gets only its hash, so a stolen or planted code is useless.
+ * Google login. The browser keeps a secret in a cookie and
+ * Google gets only its hash, so a stolen or planted code is useless.
  */
 async function google(request: Request, url: URL, step: string) {
   const go = (to: string, cookies: string[]) => {
@@ -142,18 +143,19 @@ async function google(request: Request, url: URL, step: string) {
     for (const c of cookies) headers.append('set-cookie', c)
     return new Response(null, { status: 303, headers })
   }
+  const host = request.headers.get('x-forwarded-host')?.split(',')[0].trim() ?? request.headers.get('host') ?? url.host
+  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0] ?? url.protocol.replace(':', '')
+  const callback = `${proto}://${host}/api/google/callback`
   try {
     if (step === 'start') {
       const verifier = randomBytes(32).toString('base64url')
-      const host = request.headers.get('x-forwarded-host')?.split(',')[0].trim() ?? request.headers.get('host') ?? url.host
-      const proto = request.headers.get('x-forwarded-proto')?.split(',')[0] ?? url.protocol.replace(':', '')
       const challenge = createHash('sha256').update(verifier).digest('base64url')
-      return go(auth().googleUrl(`${proto}://${host}/api/google/callback`, challenge), [cookie('fest_v', verifier, 600)])
+      return go(auth().googleUrl(callback, challenge), [cookie('fest_v', verifier, 600)])
     }
     const verifier = request.headers.get('cookie')?.match(/(?:^|; )fest_v=([^;]+)/)?.[1]
     const code = url.searchParams.get('code')
     if (!code || !verifier) return go('/login?problem=google', [cookie('fest_v', '', 0)])
-    return go('/seats', [...sessionCookies(await auth().finishGoogle(code, verifier)), cookie('fest_v', '', 0)])
+    return go('/seats', [...sessionCookies(await auth().finishGoogle(code, verifier, callback)), cookie('fest_v', '', 0)])
   } catch (e) {
     console.error('Google login failed:', e instanceof Error ? e.message : e)
     return go('/login?problem=google', [cookie('fest_v', '', 0)])

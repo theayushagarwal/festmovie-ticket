@@ -11,7 +11,7 @@ export const Route = createFileRoute('/login')({
 })
 
 function Login() {
-  const { reload } = useMe()
+  const { reload, ready, signup } = useMe()
   const navigate = useNavigate()
   const [isNew, setNew] = useState(false)
   const [error, setError] = useState('')
@@ -61,7 +61,7 @@ function Login() {
       <h1>{isNew ? 'Create your account' : 'Log in to book'}</h1>
       {error && <p role="alert" className="problem mt-6">{error}</p>}
       <a href="/api/google" className="btn btn-quiet mt-8 w-full gap-3"><GoogleMark />Continue with Google</a>
-      <p className="mt-6 flex items-center gap-4 text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p>
+      <p className="mt-6 flex items-center gap-4 text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{signup ? 'or use your email' : 'or log in with your email'}</p>
       <form method="post" onSubmit={submit} className="mt-6 grid gap-5">
         {isNew && <label className="grid gap-1.5 font-semibold">Name, as on your ID
           <input name="name" required maxLength={80} autoComplete="name" className="field" /></label>}
@@ -72,9 +72,10 @@ function Login() {
             autoComplete={isNew ? 'new-password' : 'current-password'} className="field" /></label>
         <button className="btn" disabled={busy}>{isNew ? 'Create account' : 'Log in'}</button>
       </form>
-      <button className="link mt-6 py-2" onClick={() => { setNew(!isNew); setError('') }}>
+      {signup && <button className="link mt-6 py-2" onClick={() => { setNew(!isNew); setError('') }}>
         {isNew ? 'I already have an account' : 'I am new here, create an account'}
-      </button>
+      </button>}
+      {ready && !signup && <p className="mt-6">New here? Use Continue with Google. It makes your account for you.</p>}
       <p className="mt-2 text-soft">See <Link to="/privacy" className="link">what we keep about you</Link>.</p>
       </div>
     </div>

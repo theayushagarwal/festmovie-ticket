@@ -13,10 +13,21 @@ interface AuthProvider {
   /** Where to send the browser to choose a Google account. */
   googleUrl(callback: string, challenge: string): string
   /** Swaps the one-time code Google login comes back with for a session. */
-  finishGoogle(code: string, verifier: string): Promise<Session>
+  finishGoogle(code: string, verifier: string, callback: string): Promise<Session>
   user(access: string): Promise<AuthUser | null>
   refresh(token: string): Promise<Session | null>
   signOut(access: string): Promise<void>
+}
+
+/** New email accounts need a confirmation email. Supabase's own sender only
+ *  reaches the project team, so sign-up stays closed until EMAIL_SIGNUP=on. */
+export const signupOpen = () => process.env.AUTH === 'fake' || process.env.EMAIL_SIGNUP === 'on'
+
+/** With these set, Google sends people straight back to this site, so its page
+ *  names this site. Without them, the login goes through Supabase's address. */
+function googleClient() {
+  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env
+  return id && secret ? { id, secret } : null
 }
 
 function supabase(url: string, key: string): AuthProvider {
@@ -50,11 +61,33 @@ function supabase(url: string, key: string): AuthProvider {
       return session(d)
     },
     googleUrl(callback, challenge) {
+      const own = googleClient()
+      if (own) return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
+        client_id: own.id, redirect_uri: callback, response_type: 'code', scope: 'openid email profile',
+        code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account',
+      })}`
       return `${url.replace(/\/$/, '')}/auth/v1/authorize?${new URLSearchParams({
         provider: 'google', redirect_to: callback, code_challenge: challenge, code_challenge_method: 's256',
       })}`
     },
-    async finishGoogle(code, verifier) {
+    async finishGoogle(code, verifier, callback) {
+      const own = googleClient()
+      if (own) {
+        const swap = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          body: new URLSearchParams({
+            grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: callback, client_id: own.id, client_secret: own.secret,
+          }),
+          signal: AbortSignal.timeout(10_000),
+        })
+        const google = await swap.json().catch(() => ({}))
+        if (!swap.ok || !google.id_token) throw new AppError(400, 'auth_failed', `Google refused the code (${google.error ?? swap.status}).`)
+        // Supabase checks Google's signature and that the token was made for this app.
+        const res = await call('/token?grant_type=id_token', { body: { provider: 'google', id_token: google.id_token, access_token: google.access_token } })
+        const d = await res.json().catch(() => ({}))
+        if (!res.ok) throw fail(d, 'Supabase refused the Google login.')
+        return session(d)
+      }
       const res = await call('/token?grant_type=pkce', { body: { auth_code: code, code_verifier: verifier } })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw fail(d, 'Google login did not finish.')

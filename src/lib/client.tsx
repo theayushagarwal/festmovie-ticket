@@ -20,14 +20,14 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.')
 
 type Me = { id: string; name: string; email: string; role: 'attendee' | 'organiser' }
-type Value = { ready: boolean; me: Me | null; hold: { id: string; seats: number[]; secondsLeft: number } | null; owned: number[]; reload: () => Promise<void> }
+type Value = { ready: boolean; me: Me | null; signup: boolean; hold: { id: string; seats: number[]; secondsLeft: number } | null; owned: number[]; reload: () => Promise<void> }
 const MeContext = createContext<Value>(null!)
 export const useMe = () => useContext(MeContext)
 
 export function MeProvider({ children }: { children: ReactNode }) {
-  const [state, set] = useState<Omit<Value, 'reload'>>({ ready: false, me: null, hold: null, owned: [] })
+  const [state, set] = useState<Omit<Value, 'reload'>>({ ready: false, me: null, signup: false, hold: null, owned: [] })
   const reload = useCallback(async () => {
-    try { set({ ready: true, ...(await api<Pick<Value, 'me' | 'hold' | 'owned'>>('me')) }) } catch { set((s) => ({ ...s, ready: true })) }
+    try { set({ ready: true, ...(await api<Pick<Value, 'me' | 'signup' | 'hold' | 'owned'>>('me')) }) } catch { set((s) => ({ ...s, ready: true })) }
   }, [])
   useEffect(() => { void reload() }, [reload])
   // When a hold runs out, every page should stop saying the seats are theirs.
