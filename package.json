@@ -1,0 +1,45 @@
+{
+  "name": "fest-tickets",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env node_modules/vite/bin/vite.js dev --port 3000",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:local": "node scripts/local-db.ts",
+    "db:setup": "node --env-file=.env scripts/setup-db.ts",
+    "check:online": "node --env-file=.env.online scripts/check-online.ts",
+    "db:setup:online": "node --env-file=.env.online scripts/setup-db.ts",
+    "dev:online": "node --env-file=.env.online node_modules/vite/bin/vite.js dev --port 3000",
+    "make-organiser:online": "node --env-file=.env.online scripts/make-organiser.ts",
+    "make-organiser": "node --env-file=.env scripts/make-organiser.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.0",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
+    "postgres": "^4.3.0",
+    "qr-scanner": "^1.4.2",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "nitro": "^3.0.26122300",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12"
+  }
+}

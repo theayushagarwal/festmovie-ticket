@@ -1,0 +1,20 @@
+node_modules
+dist
+.output
+.vercel
+.nitro
+.tanstack
+.localdb
+.env
+.env.*
+!.env.example
+AUDIT.md
+AUDIT_PROMPT.md
+.claude
+*.log
+
+# Downloaded keys
+client_secret*.json
+rzp*.csv
+*.pem
+*.key
